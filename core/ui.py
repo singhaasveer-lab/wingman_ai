@@ -176,6 +176,25 @@ h1,h2,h3{letter-spacing:0}
   border-bottom:1px solid var(--line);font-size:.9rem}
 .badge{justify-self:start;border-radius:12px;padding:.15rem .7rem;background:rgba(232,170,120,.18);font-size:.78rem}
 .row small{color:var(--muted);text-align:right}
+/* motion: CSS takes on Motion Primitives (in view, animated group, text reveal, glow).
+   Entrances use translate and fill "backwards" so hover transforms still work afterwards. */
+@keyframes wm-rise{from{opacity:0;translate:0 18px;filter:blur(8px)}}
+@keyframes wm-draw{from{width:0}}
+@keyframes wm-fade{from{opacity:0}}
+.hero-title{animation:wm-rise .7s cubic-bezier(.2,.7,.2,1) backwards}
+.hero-copy{animation:wm-rise .7s cubic-bezier(.2,.7,.2,1) .15s backwards}
+.hero-rule{animation:wm-draw .8s ease .3s backwards}
+.hero-art{animation:wm-fade .9s ease .1s backwards}
+[class*="st-key-card_"],[class*="st-key-tile_"],[class*="st-key-folder_"]{animation:wm-rise .6s cubic-bezier(.2,.7,.2,1) backwards}
+[data-testid="stColumn"]:nth-child(2) :is([class*="st-key-card_"],[class*="st-key-tile_"],[class*="st-key-folder_"]){animation-delay:.09s}
+[data-testid="stColumn"]:nth-child(3) :is([class*="st-key-card_"],[class*="st-key-tile_"],[class*="st-key-folder_"]){animation-delay:.18s}
+[data-testid="stColumn"]:nth-child(4) :is([class*="st-key-card_"],[class*="st-key-tile_"],[class*="st-key-folder_"]){animation-delay:.27s}
+[class*="st-key-card_"]:hover{filter:drop-shadow(0 14px 18px rgba(0,0,0,.45)) drop-shadow(0 0 12px rgba(255,190,140,.35))}
+.tile-img{transition:scale .35s ease,filter .35s ease}
+[class*="st-key-tile_"]:hover .tile-img{scale:1.04;filter:brightness(1.1)}
+.st-key-topbar [data-testid="stPageLink"] a{transition:background .25s,border-color .25s}
+.st-key-topbar [data-testid="stPageLink"] a:hover{background:rgba(255,226,196,.1)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 """
 
