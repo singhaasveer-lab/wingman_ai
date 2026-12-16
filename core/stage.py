@@ -1,5 +1,8 @@
 """Desktop home screen: the design artwork with live text and real links on top.
 
+The stage fills the window. In a window wider than 16:9 it first trims up to the
+bottom strip of desk, then stretches the rest sideways.
+
 All coordinates are pixels on the 1600 x 900 artwork in assets/lab.jpg.
 """
 import os
@@ -55,7 +58,8 @@ def _css():
     )
     return f"""<style>
 .st-key-compact{{display:none}}
-.st-key-stage{{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;margin:0 auto;gap:0;
+.st-key-stage{{position:relative;flex:none;width:min(100vw,232vh);margin:0 auto;gap:0;
+  height:clamp(100vh,56.25vw,108.4vh);
   container-type:inline-size;background:url({data_uri('lab.jpg')}) center/100% 100% no-repeat}}
 .st-key-stage div:is([data-testid="stElementContainer"],[data-testid="stLayoutWrapper"]){{position:static}}
 .st-key-stage [class*="st-key-hs_"],.st-key-stage .st-key-lab_mode{{position:absolute!important;z-index:2;overflow:hidden;min-height:0;gap:0}}
@@ -83,6 +87,7 @@ def _css():
   section[data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],
   [data-testid="stExpandSidebarButton"],header[data-testid="stHeader"]{{display:none}}
   [data-testid="stMainBlockContainer"]{{max-width:none;padding:0}}
+  [data-testid="stMain"]{{overflow:hidden}}
   [data-testid="stMainBlockContainer"]>[data-testid="stVerticalBlock"]{{gap:0}}
 }}
 @media (max-width:999px){{.st-key-stage{{display:none}}.st-key-compact{{display:flex}}}}
