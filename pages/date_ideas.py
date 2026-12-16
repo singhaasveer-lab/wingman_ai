@@ -1,89 +1,164 @@
 import streamlit as st
 
+from core import chrome
 from core.date_engine import build_plan
+from core.explore import THEMES
 from core.ui import inject_css
 
 inject_css()
 
-st.markdown(
-    """
-<style>
-.date-hero{
-    padding:31px;
-    border-radius:25px;
-    background:
-        radial-gradient(circle at 85% 15%,rgba(236,88,104,.16),transparent 23%),
-        linear-gradient(135deg,#fff7f4,#fff,#f9edf0);
-    border:1px solid #eadbde;
+chrome.topbar("plan")
+chrome.hero("Plan", "The Perfect Date",
+            "From casual meetups to special moments: date plans by occasion, vibe, season and budget.",
+            "hero_plan.jpg")
+
+VIBES = ["Playful", "Romantic", "Low-key", "Creative", "Foodie", "Adventurous", "Conversation-heavy"]
+OCCASIONS = {
+    "Birthday": ("Romantic", "Celebrate something"),
+    "Anniversary": ("Romantic", "Make it memorable"),
+    "Just Because": ("Playful", "Keep it casual"),
 }
-.date-hero h1{
-    color:#481527;
-    font-size:clamp(2.6rem,4.8vw,4.8rem);
-    line-height:.94;
-    letter-spacing:-3px;
-}
-.date-hero span{
-    color:#c72b4c;
-}
-.date-card{
-    min-height:245px;
-    padding:23px;
-    border-radius:20px;
-    background:#fff;
-    border:1px solid #e3d7da;
-    box-shadow:0 11px 28px rgba(80,21,34,.05);
-}
-.date-num{
-    color:#bb2547;
-    font-size:.59rem;
-    font-weight:950;
-    letter-spacing:1px;
-}
-.date-title{
-    color:#511426;
-    font-size:1.06rem;
-    font-weight:950;
-    margin-top:7px;
-}
-.date-copy{
-    color:#77656c;
-    font-size:.79rem;
-    line-height:1.58;
-    margin-top:8px;
-}
-.date-price{
-    margin-top:17px;
-    color:#77152f;
-    font-weight:900;
-}
-</style>
-""",
-    unsafe_allow_html=True,
+
+
+def show_plan(title, vibe, objective, ideas=None):
+    st.session_state.date_plan = {
+        "who": title, "vibe": vibe, "budget": "Any budget", "energy": 6,
+        "time": "2–3 hours", "objective": objective, "season": "Any season",
+        "ideas": ideas or build_plan(vibe, 6),
+    }
+
+
+first, second, third, fourth = st.columns(4)
+
+with first, chrome.card("quick", "bolt", "Quick Plan", "A date plan in one tap"):
+    if st.button("Plan it", key="quick_plan"):
+        show_plan("Quick plan", "Playful", "Keep it casual")
+
+with second, chrome.card("occasion", "calendar", "By Occasion", "Birthday, Anniversary or Just Because"):
+    with st.popover("Choose", width="stretch"):
+        for name, (vibe, objective) in OCCASIONS.items():
+            if st.button(name, key=f"occasion_{name}", width="stretch"):
+                show_plan(name, vibe, objective)
+
+with third, chrome.card("vibe", "peak", "By Vibe", "Cozy, adventurous, romantic and more"):
+    with st.popover("Choose", width="stretch"):
+        for name in VIBES:
+            if st.button(name, key=f"vibe_{name}", width="stretch"):
+                show_plan("Your vibe", name, "Get to know them")
+
+with fourth, chrome.card("custom", "sliders", "Custom Plan", "Set budget, season and time yourself"):
+    chrome.jump("custom", "Custom plan")
+
+with st.container(key="panel_popular"):
+    st.markdown('<div class="panel-title">Date Plan Ideas ✨</div>', unsafe_allow_html=True)
+    for index, (column, name) in enumerate(zip(st.columns(4), THEMES)):
+        with column:
+            if chrome.tile(f"plan{index}", f"plan_{index}.jpg", name):
+                show_plan(name, "Curated", "Make it easy", THEMES[name])
+
+plan = st.session_state.get(
+    "date_plan"
 )
 
-st.markdown(
-    """
-<div class="page-kicker">
-    DATE INTELLIGENCE
+if plan:
+
+
+    st.markdown(
+        f"""
+<div class="soft-panel">
+
+<div class="card-tag">
+    WINGMAN DATE PROFILE
 </div>
 
-<div class="date-hero">
-
-<h1>
-Plan the night.<br>
-<span>Leave room for the story.</span>
-</h1>
+<h3>
+{plan["who"]} · {plan["vibe"]}
+</h3>
 
 <p>
-Wingman builds dates around the actual situation: relationship stage,
-vibe, budget, activity level and available time.
+{plan["season"]} · {plan["budget"]} · {plan["time"]} · {plan["objective"]}
 </p>
 
 </div>
-""",
-    unsafe_allow_html=True,
-)
+    """,
+        unsafe_allow_html=True,
+    )
 
+    st.markdown(
+        '<div class="section-head">Your date architecture</div>',
+        unsafe_allow_html=True,
+    )
+
+    if not plan["ideas"]:
+        st.info("Nothing in the library starts within this budget. Try a higher one.")
+
+    for start in range(0, len(plan["ideas"]), 3):
+
+        for offset, (col, (title, reason, price)) in enumerate(
+            zip(st.columns(3), plan["ideas"][start:start + 3])
+        ):
+
+            with col:
+                st.markdown(
+                    f'<div class="date-card"><div class="date-num">IDEA {start + offset + 1:02d}</div>'
+                    f'<div class="date-title">{title}</div><div class="date-copy">{reason}</div>'
+                    f'<div class="date-price">{price}</div></div>',
+                    unsafe_allow_html=True,
+                )
+
+    st.caption("Prices are rough estimates and vary by city and venue.")
+
+
+    st.markdown(
+        '<div class="section-head">How Wingman would run it</div>',
+        unsafe_allow_html=True,
+    )
+
+    a, b, c = st.columns(3)
+
+    for col, title, copy in [
+        (
+            a,
+            "START EASY",
+            "The opening should remove pressure, not create it. Let both people settle into the interaction.",
+        ),
+        (
+            b,
+            "CREATE A SHARED MOMENT",
+            "An activity gives you something to react to together and keeps the conversation from becoming an interview.",
+        ),
+        (
+            c,
+            "READ THE ROOM",
+            "The extension is optional. Continue because both people want to, not because the plan says so.",
+        ),
+    ]:
+
+        with col:
+
+            st.markdown(
+                f"""
+<div class="card">
+
+<div class="card-tag">
+{title}
+</div>
+
+<div class="card-copy">
+{copy}
+</div>
+
+</div>
+    """,
+                unsafe_allow_html=True,
+            )
+
+    st.success(
+        "Wingman rule: structure the evening, don't script it."
+    )
+
+
+chrome.anchor("custom")
 st.markdown(
     '<div class="section-head">Build your date profile</div>',
     unsafe_allow_html=True,
@@ -159,6 +234,12 @@ with st.container(border=True):
         )
 
 
+    season = st.selectbox(
+        "Season",
+        ["Any season", "Summer", "Monsoon", "Winter"],
+        help="Choosing a season shows ideas made for it instead of the vibe list.",
+    )
+
     objective = st.selectbox(
         "What should the date achieve?",
         [
@@ -187,138 +268,14 @@ if build:
         "energy": energy,
         "time": time_available,
         "objective": objective,
+        "season": season,
         "ideas": build_plan(
             vibe,
             energy,
+            season,
+            budget,
         ),
     }
+    st.rerun()
 
 
-plan = st.session_state.get(
-    "date_plan"
-)
-
-if not plan:
-    st.info(
-        "Build a profile above and Wingman will create the route."
-    )
-    st.stop()
-
-
-st.markdown(
-    f"""
-<div class="soft-panel">
-
-<div class="card-tag">
-WINGMAN DATE PROFILE
-</div>
-
-<h3>
-{plan["who"]} · {plan["vibe"]}
-</h3>
-
-<p>
-{plan["budget"]} · {plan["time"]} · {plan["objective"]}
-</p>
-
-</div>
-""",
-    unsafe_allow_html=True,
-)
-
-st.markdown(
-    '<div class="section-head">Your date architecture</div>',
-    unsafe_allow_html=True,
-)
-
-labels = [
-    ("01", "OPEN"),
-    ("02", "SHARED MOMENT"),
-    ("03", "OPTIONAL EXTENSION"),
-]
-
-cols = st.columns(3)
-
-for col, (num, label), item in zip(
-    cols,
-    labels,
-    plan["ideas"][:3],
-):
-
-    title, reason, price = item
-
-    with col:
-
-        st.markdown(
-            f"""
-<div class="date-card">
-
-<div class="date-num">
-{num} · {label}
-</div>
-
-<div class="date-title">
-{title}
-</div>
-
-<div class="date-copy">
-{reason}
-</div>
-
-<div class="date-price">
-{price}
-</div>
-
-</div>
-""",
-            unsafe_allow_html=True,
-        )
-
-
-st.markdown(
-    '<div class="section-head">How Wingman would run it</div>',
-    unsafe_allow_html=True,
-)
-
-a, b, c = st.columns(3)
-
-for col, title, copy in [
-    (
-        a,
-        "START EASY",
-        "The opening should remove pressure, not create it. Let both people settle into the interaction.",
-    ),
-    (
-        b,
-        "CREATE A SHARED MOMENT",
-        "An activity gives you something to react to together and keeps the conversation from becoming an interview.",
-    ),
-    (
-        c,
-        "READ THE ROOM",
-        "The extension is optional. Continue because both people want to, not because the plan says so.",
-    ),
-]:
-
-    with col:
-
-        st.markdown(
-            f"""
-<div class="card">
-
-<div class="card-tag">
-{title}
-</div>
-
-<div class="card-copy">
-{copy}
-</div>
-
-</div>
-""",
-            unsafe_allow_html=True,
-        )
-
-st.success(
-    "Wingman rule: structure the evening, don't script it."
-)

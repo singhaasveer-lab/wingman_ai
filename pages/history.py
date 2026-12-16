@@ -1,9 +1,11 @@
 import streamlit as st
 
 from core.db import get_history
+from core import chrome
 from core.ui import inject_css
 
 inject_css()
+chrome.topbar()
 
 
 # ============================================================

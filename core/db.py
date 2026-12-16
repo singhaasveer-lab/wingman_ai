@@ -17,6 +17,10 @@ def delete_saved(item_id):
     c=_connect(); c.execute('DELETE FROM saved_items WHERE id=?',(int(item_id),)); c.commit(); c.close()
 def save_history(input_type,source_preview,vibe,confidence):
     c=_connect(); c.execute('INSERT INTO history(created_at,input_type,source_preview,vibe,confidence) VALUES(?,?,?,?,?)',(datetime.now().isoformat(timespec='seconds'),input_type,str(source_preview)[:700],vibe,int(confidence))); c.commit(); c.close()
+def clear_history():
+    c=_connect(); c.execute('DELETE FROM history'); c.commit(); c.close()
+def clear_saved():
+    c=_connect(); c.execute('DELETE FROM saved_items'); c.commit(); c.close()
 def get_history(limit=50):
     c=_connect(); rows=c.execute('SELECT * FROM history ORDER BY id DESC LIMIT ?',(int(limit),)).fetchall(); c.close(); return rows
 initialize_database()

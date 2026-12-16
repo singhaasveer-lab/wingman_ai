@@ -1,100 +1,56 @@
 import streamlit as st
 
-from core.db import save_item
+from core import chrome
+from core.assets import data_uri
+from core.coach import analyze
+from core.db import save_history, save_item
 from core.ui import inject_css
 
 inject_css()
 
-st.markdown(
-    """
-<style>
-.lab-shell{
-    padding:28px;
-    border-radius:23px;
-    background:#fff;
-    border:1px solid #e2d7da;
-    box-shadow:0 14px 34px rgba(64,12,27,.05);
-}
-.lab-preview{
-    padding:25px;
-    border-radius:20px;
-    background:linear-gradient(135deg,#fff5f7,#ffffff);
-    border:1px solid #efd6dc;
-}
-.lab-preview-label{
-    color:#b12346;
-    font-size:.59rem;
-    font-weight:950;
-    letter-spacing:1px;
-}
-.lab-message{
-    color:#3e1b26;
-    font-size:1.35rem;
-    line-height:1.5;
-    font-weight:750;
-    margin-top:11px;
-}
-.control{
-    padding:18px;
-    border-radius:17px;
-    background:#faf6f7;
-    border:1px solid #e6dbde;
-}
-</style>
-""",
-    unsafe_allow_html=True,
-)
+chrome.topbar("craft")
+chrome.hero("Reply", "Crafting Lab",
+            "Paste a message or bring a screenshot read, then shape a reply in the tone you want.",
+            "hero_craft.jpg")
 
-st.markdown(
-    """
-<div class="page-kicker">REPLY LAB</div>
+for column, (key, icon, title, copy, target) in zip(st.columns(4), [
+    ("smart", "spark", "Smart Reply", "A reply that fits how the chat reads", "try"),
+    ("tone", "mask", "Tone Switch", "Confident, Flirty, Funny, Sweet or Chill", "compose"),
+    ("rework", "cycle", "Rework", "Change boldness or length and build again", "compose"),
+    ("options", "layers", "Multiple Options", "See five reply styles side by side", "options"),
+]):
+    with column, chrome.card(key, icon, title, copy):
+        chrome.jump(target, title)
 
-<div class="page-title">
-    Say it right.<br>
-    <span>Without sounding scripted.</span>
-</div>
+chrome.anchor("try")
+panel, art = st.columns([4, 1], vertical_alignment="bottom")
 
-<div class="page-copy">
-    The response is the smallest part of the problem. Intent, timing,
-    energy and context matter just as much.
-</div>
-""",
-    unsafe_allow_html=True,
-)
+with panel, st.container(key="panel_try"):
+    st.markdown('<div class="panel-title">Try It Now</div>', unsafe_allow_html=True)
+    message = st.text_area(
+        "Message", placeholder="Paste the message here…", label_visibility="collapsed", height=90,
+    )
+    if st.button("Generate Replies ✨", type="primary"):
+        if message.strip():
+            result = analyze(message)
+            st.session_state.last_conversation = message.strip()
+            st.session_state.last_analysis = result
+            st.session_state.pop("reply_lab_result", None)
+            save_history("Text", message.strip(), result["vibe"], result["confidence"])
+        else:
+            st.warning("Paste a message first.")
+
+with art:
+    st.markdown(f'<img class="decor" alt="" src="{data_uri("decor_craft.jpg")}">', unsafe_allow_html=True)
 
 analysis = st.session_state.get(
     "last_analysis"
 )
 
 if not analysis:
-
-    st.markdown(
-        """
-<div class="lab-preview">
-
-<div class="lab-preview-label">
-NO ACTIVE CONVERSATION
-</div>
-
-<h3>
-Start with a screenshot analysis.
-</h3>
-
-<p>
-Wingman will carry the conversation context into Reply Lab automatically.
-</p>
-
-</div>
-""",
-        unsafe_allow_html=True,
-    )
-
-    st.page_link(
-        "pages/screenshot.py",
-        label="📸 Open Screenshot Intelligence →",
-        use_container_width=True,
-    )
-
+    chrome.anchor("compose")
+    chrome.anchor("options")
+    st.page_link("pages/screenshot.py", label="Or start from a screenshot", icon=":material/upload:")
     st.stop()
 
 
@@ -120,6 +76,7 @@ style="font-size:1rem;">
     unsafe_allow_html=True,
 )
 
+chrome.anchor("compose")
 st.markdown(
     '<div class="section-head">Compose your strategy</div>',
     unsafe_allow_html=True,
@@ -189,7 +146,11 @@ if st.button(
         tone.lower()
     ]
 
-    if tone == "Flirty" and boldness >= 8:
+    if analysis.get("boundary"):
+
+        pass
+
+    elif tone == "Flirty" and boldness >= 8:
 
         reply = (
             reply.rstrip(".")
@@ -217,7 +178,7 @@ if st.button(
             + reply
         )
 
-    if length == "Short":
+    if length == "Short" and not analysis.get("boundary"):
 
         reply = (
             reply.split(".")[0]
@@ -232,68 +193,35 @@ if st.button(
     }
 
 
-response = st.session_state.get(
-    "reply_lab_result"
-)
+response = st.session_state.get("reply_lab_result")
 
-if not response:
-    st.stop()
+if response:
 
+    st.markdown('<div class="section-head">Draft</div>', unsafe_allow_html=True)
 
-st.markdown(
-    '<div class="section-head">Draft</div>',
-    unsafe_allow_html=True,
-)
+    with st.container(border=True):
 
-with st.container(border=True):
+        st.markdown(
+            f'<div class="lab-preview"><div class="lab-preview-label">{response["tone"].upper()}</div>'
+            f'<div class="lab-message">{response["reply"]}</div>'
+            f'<p>{response["intent"]} · boldness {response["boldness"]}/10</p></div>',
+            unsafe_allow_html=True,
+        )
 
-    st.markdown(
-        f"""
-<div class="lab-preview">
+        a, b = st.columns(2)
 
-<div class="lab-preview-label">
-{response["tone"].upper()}
-</div>
+        with a:
+            if st.button("❤️ Save", width="stretch"):
+                save_item("Reply Lab", f'{response["tone"]} · {response["intent"]}', response["reply"])
+                st.toast("Saved.")
 
-<div class="lab-message">
-{response["reply"]}
-</div>
-
-<p>
-{response["intent"]} · boldness {response["boldness"]}/10
-</p>
-
-</div>
-""",
-        unsafe_allow_html=True,
-    )
-
-    a, b = st.columns(2)
-
-    with a:
-        if st.button(
-            "❤️ Save",
-            use_container_width=True,
-        ):
-            save_item(
-                "Reply Lab",
-                f'{response["tone"]} · {response["intent"]}',
-                response["reply"],
-            )
-            st.toast("Saved.")
-
-    with b:
-        if st.button(
-            "↻ Rework",
-            use_container_width=True,
-        ):
-            st.session_state.pop(
-                "reply_lab_result",
-                None,
-            )
-            st.rerun()
+        with b:
+            if st.button("↻ Rework", width="stretch"):
+                st.session_state.pop("reply_lab_result", None)
+                st.rerun()
 
 
+chrome.anchor("options")
 st.markdown(
     '<div class="section-head">Strategy matrix</div>',
     unsafe_allow_html=True,
