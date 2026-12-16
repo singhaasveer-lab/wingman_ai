@@ -381,6 +381,85 @@ def _boundary_result(text):
     }
 
 
+INTENTS = [
+    "Keep the conversation going",
+    "Flirt without overdoing it",
+    "Ask them out",
+    "Recover from an awkward moment",
+    "Be confident without chasing",
+    "End the conversation gracefully",
+]
+
+_INTENT_REPLIES = {
+    "Flirt without overdoing it": {
+        "confident": "I’ll admit it, you’re fun to talk to 😏",
+        "flirty": "You’re a little distracting, you know that? 😌",
+        "funny": "I had a smooth line ready and you made me forget it 😂",
+        "sweet": "You have a really nice way of making a chat fun.",
+        "chill": "Not bad. I might have to keep talking to you 😌",
+    },
+    "Ask them out": {
+        "confident": "I’d like to continue this in person. Coffee this weekend?",
+        "flirty": "I think you’d be even more fun in person. Coffee sometime? 😌",
+        "funny": "My thumbs need a break. Want to do this over coffee instead? 😂",
+        "sweet": "I’ve liked talking with you. Would you like to get coffee sometime? No pressure.",
+        "chill": "Want to grab a coffee sometime? Totally fine if not.",
+    },
+    "Recover from an awkward moment": {
+        "confident": "That came out wrong, so let me try again. How’s your day going?",
+        "flirty": "Okay, that was not my smoothest moment. Can I get a retry? 😌",
+        "funny": "Let’s pretend my last message never happened 😂",
+        "sweet": "Sorry if that sounded odd, I didn’t mean it that way.",
+        "chill": "That was a bit awkward, my bad. Anyway, what’s new?",
+    },
+    "Be confident without chasing": {
+        "confident": "I’m up for carrying this on whenever you are.",
+        "flirty": "I’ll leave you with that thought. Your move 😌",
+        "funny": "I’ll be here, pretending I’m very busy and important 😂",
+        "sweet": "I enjoyed this. Message me whenever you feel like it.",
+        "chill": "Catch up whenever you’re free.",
+    },
+    "End the conversation gracefully": {
+        "confident": "I’m going to head off now, but this was fun. Take care.",
+        "flirty": "I’ll head off before you get too used to me 😌 Bye for now.",
+        "funny": "My phone says it needs a nap, so I’m off 😂 Bye!",
+        "sweet": "I’m heading off now, but I liked chatting with you. Have a lovely day.",
+        "chill": "Heading off now. Take it easy.",
+    },
+}
+
+# Pushing harder is the wrong move when the chat reads cautious.
+_ESCALATING = {"Flirt without overdoing it", "Ask them out"}
+
+
+def compose(analysis, intent, tone, boldness=6, length="Natural"):
+    """One draft for the chosen intent and tone. A clear no is never argued with."""
+    key = tone.lower()
+    cautious = analysis.get("vibe_type") == "caution" and intent in _ESCALATING
+    own = _INTENT_REPLIES.get(intent)
+    reply = analysis["replies"][key] if analysis.get("boundary") or cautious or not own else own[key]
+
+    if analysis.get("boundary") or cautious:
+        return reply
+
+    if intent in ("Keep the conversation going", "Flirt without overdoing it") and boldness >= 8:
+        extra = {
+            "Flirty": " I think you know exactly what you’re doing 😏",
+            "Confident": " So when are we fixing that?",
+            "Funny": " I’m starting to think this was your plan all along 😂",
+        }.get(tone)
+        if extra:
+            reply = reply.rstrip(".") + extra
+    elif tone == "Sweet" and boldness <= 3:
+        reply = "No pressure 😊 " + reply.replace(" No pressure.", "")
+
+    if length == "Short":
+        # first sentence, keeping its ? or !
+        reply = re.split(r"(?<=[.?!])\s", reply)[0].rstrip(".")
+
+    return reply
+
+
 def analyze(text):
 
     text = str(text).strip()
