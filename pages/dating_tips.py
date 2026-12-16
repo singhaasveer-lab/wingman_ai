@@ -1,210 +1,88 @@
 import streamlit as st
 
+from core import chrome
+from core.explore import EXPLORE, GIFTS, STARTERS
 from core.rag import retrieve_context
 from core.ui import inject_css
 
 inject_css()
 
-st.markdown(
-    """
-<style>
-.editorial-hero{
-    padding:27px 29px;
-    border-bottom:1px solid #dacbd0;
-    margin-bottom:10px;
-}
-.editorial-hero h1{
-    color:#35101d;
-    font-size:clamp(2.5rem,4.7vw,4.7rem);
-    line-height:.94;
-    letter-spacing:-3px;
-}
-.editorial-hero span{
-    color:#c92649;
-}
-.article-card{
-    padding:24px 0;
-    border-bottom:1px solid #dfd4d8;
-}
-.article-category{
-    color:#ab2344;
-    font-size:.59rem;
-    font-weight:950;
-    letter-spacing:1px;
-}
-.article-title{
-    color:#461324;
-    font-size:1.25rem;
-    font-weight:900;
-    margin-top:7px;
-}
-.article-copy{
-    color:#6f5b63;
-    font-size:.83rem;
-    line-height:1.68;
-    margin-top:8px;
-    max-width:850px;
-}
-.search-panel{
-    padding:21px;
-    border-radius:18px;
-    background:#2a0a14;
-    border:1px solid #511327;
-}
-</style>
-""",
-    unsafe_allow_html=True,
-)
-
-st.markdown(
-    """
-<div class="page-kicker">
-    DATING INTELLIGENCE
-</div>
-
-<div class="editorial-hero">
-
-<h1>
-A better read<br>
-<span>on modern dating.</span>
-</h1>
-
-<p>
-Wingman's knowledge layer retrieves principles for texting, first dates,
-flirting, communication and confidence.
-</p>
-
-</div>
-""",
-    unsafe_allow_html=True,
-)
-
-topics = [
-    "First date",
-    "Texting",
-    "Flirting",
-    "Conversation",
-    "Confidence",
-    "After the date",
-    "Common mistakes",
-]
-
-selected = st.selectbox(
-    "Browse a category",
-    topics,
-)
+chrome.topbar("explore")
+chrome.hero("Explore", "Ideas & Inspirations",
+            "Date ideas, conversation openers, relationship tips and gift ideas.",
+            "hero_explore.jpg")
 
 
-st.markdown(
-    '<div class="section-head">Selected intelligence</div>',
-    unsafe_allow_html=True,
-)
-
-results = retrieve_context(
-    selected,
-    top_k=5,
-)
-
-for item in results:
-
-    st.markdown(
-        f"""
-<div class="article-card">
-
-<div class="article-category">
-{item["category"].upper()}
-</div>
-
-<div class="article-title">
-{item["title"]}
-</div>
-
-<div class="article-copy">
-{item["content"]}
-</div>
-
-</div>
-""",
-        unsafe_allow_html=True,
-    )
+def show(title, items):
+    st.session_state.explore_list = (title, items)
 
 
-st.markdown(
-    '<div class="section-head">Ask the knowledge layer</div>',
-    unsafe_allow_html=True,
-)
+first, second, third, fourth = st.columns(4)
+
+with first, chrome.card("ideas", "balloon", "Date Ideas", "Plans by vibe, season and budget"):
+    st.page_link("pages/date_ideas.py", label="→")
+
+with second, chrome.card("starters", "chat", "Conversation Starters", "Break the ice with natural openers"):
+    if st.button("Show openers", key="show_starters"):
+        show("Conversation Starters", STARTERS)
+
+with third, chrome.card("tips", "leaf", "Relationship Tips", "Build stronger, healthier connections"):
+    chrome.jump("library", "Relationship tips")
+
+with fourth, chrome.card("gifts", "gift", "Gift Ideas", "Thoughtful suggestions for someone special"):
+    if st.button("Show ideas", key="show_gifts"):
+        show("Gift Ideas", GIFTS)
+
+with st.container(key="panel_try_these"):
+    st.markdown('<div class="panel-title">Ideas To Try ✨</div>', unsafe_allow_html=True)
+    for index, (column, name) in enumerate(zip(st.columns(4), EXPLORE)):
+        with column:
+            if chrome.tile(f"idea{index}", f"idea_{index}.jpg", name):
+                show(name, EXPLORE[name])
+
+if "explore_list" in st.session_state:
+    title, items = st.session_state.explore_list
+    with st.container(key="panel_list"):
+        st.markdown(f'<div class="panel-title">{title}</div>', unsafe_allow_html=True)
+        st.markdown("\n".join(f"- {item}" for item in items))
+
+chrome.anchor("library")
+st.markdown('<div class="section-head">Ask the knowledge layer</div>', unsafe_allow_html=True)
 
 question = st.text_input(
     "Search",
-    placeholder=(
-        "What should I do if the conversation suddenly goes quiet?"
-    ),
+    value=st.session_state.pop("search_query", ""),
+    placeholder="What should I do if the conversation suddenly goes quiet?",
 )
 
-
 if question:
+    st.markdown('<div class="section-sub">Top retrieved guidance</div>', unsafe_allow_html=True)
+    for item in retrieve_context(question, top_k=4):
+        with st.container(border=True):
+            left, right = st.columns([4, 1])
+            with left:
+                st.caption(item["category"].upper())
+                st.subheader(item["title"])
+                st.write(item["content"])
+            with right:
+                st.metric("Relevance", f'{round(item["retrieval_score"] * 100)}%')
 
+selected = st.selectbox(
+    "Browse a category",
+    ["First date", "Texting", "Flirting", "Conversation", "Confidence", "After the date", "Common mistakes"],
+)
+
+for item in retrieve_context(selected, top_k=5):
     st.markdown(
-        '<div class="section-sub">Top retrieved guidance</div>',
+        f'<div class="article-card"><div class="article-category">{item["category"].upper()}</div>'
+        f'<div class="article-title">{item["title"]}</div>'
+        f'<div class="article-copy">{item["content"]}</div></div>',
         unsafe_allow_html=True,
     )
 
-    matches = retrieve_context(
-        question,
-        top_k=4,
-    )
-
-    for item in matches:
-
-        with st.container(
-            border=True
-        ):
-
-            a, b = st.columns(
-                [4, 1]
-            )
-
-            with a:
-
-                st.caption(
-                    item["category"].upper()
-                )
-
-                st.subheader(
-                    item["title"]
-                )
-
-                st.write(
-                    item["content"]
-                )
-
-            with b:
-
-                st.metric(
-                    "Relevance",
-                    f'{round(item["retrieval_score"] * 100)}%'
-                )
-
-
 st.markdown(
-    """
-<div class="search-panel">
-
-<div class="card-tag"
-     style="color:#ef8fa5;">
-WINGMAN PRINCIPLE
-</div>
-
-<h3 style="color:white;">
-Patterns beat guesses.
-</h3>
-
-<p style="color:#dbb6c0;">
-One message rarely explains an entire interaction.
-Consistency, reciprocity, effort and context are stronger evidence.
-</p>
-
-</div>
-""",
+    '<div class="soft-panel"><div class="card-tag">Wingman principle</div><h3>Patterns beat guesses.</h3>'
+    '<p>One message rarely explains an entire interaction. Consistency, reciprocity, effort and context '
+    'are stronger evidence.</p></div>',
     unsafe_allow_html=True,
 )

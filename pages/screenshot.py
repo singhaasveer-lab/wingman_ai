@@ -1,7 +1,12 @@
-import streamlit as st
+import hashlib
 
+import streamlit as st
+from PIL import Image
+
+from core import chrome
 from core.coach import analyze
-from core.db import save_history, save_item
+from core.db import get_history, save_history, save_item
+from core.assets import data_uri
 from core.ocr import extract_text
 from core.ui import inject_css
 
@@ -13,146 +18,86 @@ inject_css()
 # PAGE STYLES
 # ============================================================
 
-st.markdown(
-    """
-<style>
-.forensic-head{
-    padding:27px 29px;
-    border-radius:22px;
-    background:#241018;
-    border:1px solid #52152a;
-    color:white;
-}
-
-.forensic-head h1{
-    color:white;
-    font-size:clamp(2.4rem,4vw,4.3rem);
-    line-height:.94;
-    letter-spacing:-2.8px;
-    margin:8px 0;
-}
-
-.forensic-head span{
-    color:#ef4668;
-}
-
-.forensic-head p{
-    color:#d9b3be;
-    max-width:780px;
-    line-height:1.65;
-}
-
-.evidence{
-    padding:18px;
-    border-radius:18px;
-    background:#2e131c;
-    border:1px solid #541827;
-    color:#f8e9ed;
-}
-
-.evidence-label{
-    color:#ed6280;
-    font-size:.58rem;
-    font-weight:950;
-    letter-spacing:.9px;
-}
-
-.evidence-value{
-    color:#fff;
-    font-size:1.25rem;
-    font-weight:900;
-    margin-top:5px;
-}
-
-.analysis-band{
-    padding:21px;
-    border-radius:18px;
-    background:#fff;
-    border:1px solid #e5dadd;
-}
-
-.signal-number{
-    color:#b52245;
-    font-size:1.2rem;
-    font-weight:950;
-}
-
-.signal-caption{
-    color:#8b777e;
-    font-size:.67rem;
-}
-</style>
-""",
-    unsafe_allow_html=True,
-)
-
-
 # ============================================================
-# HEADER
+# HEADER AND CARDS
 # ============================================================
 
-st.markdown(
-    """
-<div class="forensic-head">
+chrome.topbar("analyse")
+chrome.hero("Conversation", "Analyse",
+            "Turn your chats into insights. Read tone, questions, reciprocity and next steps.",
+            "hero_analyse.jpg")
 
-<div class="card-tag" style="color:#f18aa0;">
-CONVERSATION FORENSICS
-</div>
+first, second, third, fourth = st.columns(4)
 
-<h1>
-Give me the screenshot.<br>
-<span>I'll find the pattern.</span>
-</h1>
+with first, chrome.card("upload", "upload", "Upload Chat", "Analyse a conversation screenshot"):
+    uploaded = st.file_uploader(
+        "Upload screenshot",
+        type=["png", "jpg", "jpeg", "webp"],
+        label_visibility="collapsed",
+    )
 
-<p>
-Wingman extracts the visible conversation, converts it into measurable
-signals and produces a structured recommendation instead of pretending
-to know what another person is thinking.
-</p>
+with second, chrome.card("insights", "bars", "Get Insights", "Tone, signals and a suggested move"):
+    chrome.jump("results", "Go to your results")
 
-</div>
-""",
-    unsafe_allow_html=True,
-)
+with third, chrome.card("patterns", "nodes", "Spot Patterns", "Look back over your past reads"):
+    st.page_link("pages/history.py", label="→")
 
-st.write("")
+with fourth, chrome.card("moves", "target", "Next Moves", "Decide what to do next"):
+    st.page_link("pages/decision_mode.py", label="→")
+
+chrome.anchor("results")
 
 
-# ============================================================
-# UPLOAD
-# ============================================================
+def recent_panel():
+    rows = get_history(3)
+    names = {"Screenshot": "Screenshot chat", "Text": "Pasted message", "Decision": "Decision"}
+    listing, art = st.columns([4, 1], vertical_alignment="bottom")
 
-uploaded = st.file_uploader(
-    "Upload screenshot",
-    type=["png", "jpg", "jpeg", "webp"],
-    label_visibility="collapsed",
-)
+    with listing, st.container(key="panel_recent"):
+        st.markdown('<div class="panel-title">Recent Analyses</div>', unsafe_allow_html=True)
+        st.markdown(
+            "".join(
+                f'<div class="row"><span>💬 {names.get(row["input_type"], "Analysis")}</span>'
+                f'<span class="badge">{row["vibe"]}</span>'
+                f'<small>{row["created_at"][:16].replace("T", " ")}</small></div>'
+                for row in rows
+            ) or '<div class="row"><span>Nothing analysed yet. Upload a chat to start.</span></div>',
+            unsafe_allow_html=True,
+        )
+        st.page_link("pages/history.py", label="View all", icon=":material/arrow_forward:")
+
+    with art:
+        st.markdown(f'<img class="decor" alt="" src="{data_uri("decor_analyse.jpg")}">', unsafe_allow_html=True)
 
 
 if not uploaded:
+    recent_panel()
+    st.stop()
 
-    st.markdown(
-        """
-<div class="analysis-band">
 
-<div class="card-tag">
-INPUT PROTOCOL
-</div>
+# ============================================================
+# VALIDATE FILE
+# ============================================================
 
-<h3>
-📸 Upload a conversation screenshot
-</h3>
+image_hash = hashlib.sha256(uploaded.getvalue()).hexdigest()
 
-<p>
-Best results come from a clear screenshot with visible message text.
-Wingman will run OCR before analysis.
-</p>
+# A different image must never sit above an older result.
+if st.session_state.get("analysis_image_hash") != image_hash:
+    st.session_state.pop("analysis_image_hash", None)
+    st.session_state.pop("last_analysis", None)
+    st.session_state.pop("last_conversation", None)
+    st.session_state.pop("reply_lab_result", None)
 
-</div>
-""",
-        unsafe_allow_html=True,
+try:
+    with Image.open(uploaded) as probe:
+        probe.verify()
+    uploaded.seek(0)
+
+except Exception:
+    st.error(
+        "This file could not be read as an image. "
+        "Upload a valid PNG, JPG or WEBP screenshot."
     )
-
     st.stop()
 
 
@@ -273,6 +218,8 @@ if st.button(
 
     st.session_state.last_conversation = text
     st.session_state.last_analysis = result
+    st.session_state.analysis_image_hash = image_hash
+    st.session_state.pop("reply_lab_result", None)
 
 
     # --------------------------------------------------------

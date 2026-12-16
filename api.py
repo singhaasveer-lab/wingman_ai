@@ -16,9 +16,6 @@ def analyze_route(request:AnalyzeRequest):
 async def screenshot_route(file:UploadFile=File(...)):
     if not file.content_type or not file.content_type.startswith('image/'):raise HTTPException(status_code=400,detail='Upload an image file.')
     data=await file.read()
-    class Memory:
-        def __init__(self,d):self.d=d
-        def getvalue(self):return self.d
-    text,msg=extract_text(Memory(data))
+    text,msg=extract_text(data)
     if not text:raise HTTPException(status_code=422,detail=msg)
     return {'message':msg,'extracted_text':text,'analysis':analyze(text)}

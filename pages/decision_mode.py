@@ -2,50 +2,11 @@ import streamlit as st
 
 from core.coach import analyze
 from core.db import save_history
+from core import chrome
 from core.ui import inject_css
 
 inject_css()
-
-st.markdown(
-    """
-<style>
-.decision-banner{
-    padding:30px;
-    border-radius:23px;
-    background:#17050c;
-    border:1px solid #4d1125;
-    color:#fff;
-}
-.decision-banner h1{
-    color:#fff;
-    font-size:clamp(2.6rem,4.6vw,4.8rem);
-    line-height:.92;
-    letter-spacing:-3px;
-}
-.decision-banner span{
-    color:#ef4266;
-}
-.decision-card{
-    padding:24px;
-    border-radius:20px;
-    background:#fff;
-    border:1px solid #e1d5d9;
-}
-.decision-result{
-    padding:27px;
-    border-radius:21px;
-    background:linear-gradient(135deg,#520f25,#9e2244);
-    color:white;
-    box-shadow:0 18px 38px rgba(66,8,26,.16);
-}
-.decision-result h2,
-.decision-result p{
-    color:#fff!important;
-}
-</style>
-""",
-    unsafe_allow_html=True,
-)
+chrome.topbar()
 
 st.markdown(
     """
@@ -129,7 +90,17 @@ if build:
     ]
 
 
-    if decision == "Should I text?":
+    if result.get("boundary"):
+
+        recommendation = (
+            "YES · LET IT GO"
+            if decision == "Should I move on?"
+            else "NO · RESPECT THEIR ANSWER"
+        )
+        explanation = result["reasoning"]
+
+
+    elif decision == "Should I text?":
 
         if vibe == "positive":
 

@@ -2,6 +2,7 @@ import re
 from collections import Counter
 
 from core.rag import retrieve_context
+from core.safety import has_refusal
 
 
 POSITIVE_WORDS = {
@@ -342,12 +343,53 @@ def _build_replies(vibe_type):
     }
 
 
+def _boundary_result(text):
+    """Fixed response for a clear refusal. Positive words never outweigh it."""
+
+    respectful = "Understood. Thanks for being honest with me. Take care."
+
+    return {
+        "boundary": True,
+        "vibe": "🛑 Clear boundary",
+        "vibe_type": "caution",
+        "confidence": 95,
+        "archetype": "Explicit refusal or boundary",
+        "decision": "RESPECT THEIR ANSWER",
+        "summary": (
+            "The conversation contains a clear refusal or a request to stop. "
+            "Friendly words around it do not change that answer."
+        ),
+        "signals": [],
+        "next_move": "Accept it and do not push.",
+        "reasoning": (
+            "Do not ask again or try to change their mind. If they asked you "
+            "not to contact them, send nothing."
+        ),
+        "replies": {
+            "confident": respectful,
+            "flirty": respectful,
+            "funny": respectful,
+            "sweet": "No worries at all. I appreciate you telling me. Wishing you well.",
+            "chill": "All good, I understand. Take care.",
+        },
+        "rag_results": [],
+        "rag_note": "A clear no is an answer. Respect it.",
+        "warning": (
+            "If they asked you to stop messaging, the right reply is no reply. "
+            "Wingman detects only clear phrases, so trust what they actually said."
+        ),
+    }
+
+
 def analyze(text):
 
     text = str(text).strip()
 
     if not text:
         return None
+
+    if has_refusal(text):
+        return _boundary_result(text)
 
     sentiment = _sentiment(text)
 
