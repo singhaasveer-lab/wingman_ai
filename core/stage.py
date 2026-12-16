@@ -56,6 +56,12 @@ def _css():
     rules = "".join(
         f".st-key-stage .st-key-hs_{key}{{{box(*spot[:4])}}}" for key, spot in LINKS.items()
     )
+    # each folder card shows its own slice of the artwork, so it can lift on hover
+    lifts = "".join(
+        f".st-key-stage .st-key-hs_{key} a{{background-size:{W / w:.4%} {H / h:.4%};"
+        f"background-position:{x / (W - w):.4%} {y / (H - h):.4%};}}"
+        for key, (x, y, w, h, *_) in LINKS.items() if key.startswith("hot_")
+    )
     return f"""<style>
 .st-key-compact{{display:none}}
 .st-key-stage{{position:relative;flex:none;width:min(100vw,232vh);margin:0 auto;gap:0;
@@ -64,12 +70,23 @@ def _css():
 .st-key-stage div:is([data-testid="stElementContainer"],[data-testid="stLayoutWrapper"]){{position:static}}
 .st-key-stage [class*="st-key-hs_"],.st-key-stage .st-key-lab_mode{{position:absolute!important;z-index:2;overflow:hidden;min-height:0;gap:0}}
 .st-key-stage [data-testid="stPageLink"],.st-key-stage [data-testid="stPageLink"] a{{
-  position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;background:transparent;
+  position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;background-color:transparent;
   border-radius:10px;opacity:1}}
 .st-key-stage [data-testid="stPageLink"] a *{{opacity:0}}
 .st-key-stage [data-testid="stPageLink"] a:hover,.st-key-stage [data-testid="stPageLink"] a:focus-visible{{
-  background:rgba(255,226,196,.16);box-shadow:0 0 0 2px rgba(255,205,160,.55)}}
+  background-color:rgba(255,226,196,.16);box-shadow:0 0 0 2px rgba(255,205,160,.55)}}
 .st-key-stage .st-key-lab_mode{{{box(*LAB_MODE)}}}
+.st-key-stage{{--art:url({data_uri('lab.jpg')});animation:wm-fade .6s ease backwards}}
+.st-key-stage [class*="st-key-hs_hot_"]{{overflow:visible}}
+.st-key-stage [class*="st-key-hs_hot_"] a{{transition:translate .25s ease,box-shadow .25s ease}}
+{lifts}
+.st-key-stage [class*="st-key-hs_hot_"] a:is(:hover,:focus-visible){{translate:0 -8px;background-image:var(--art);
+  box-shadow:0 18px 26px rgba(0,0,0,.45),0 0 22px rgba(255,190,130,.45)}}
+.stage-glow{{position:absolute;pointer-events:none;border-radius:50%;mix-blend-mode:screen;
+  background:radial-gradient(closest-side,rgba(255,170,90,.55),transparent);animation:wm-pulse 3.6s ease-in-out infinite}}
+@keyframes wm-pulse{{0%,100%{{opacity:.25;scale:.92}}50%{{opacity:.8;scale:1.06}}}}
+.stage-text{{animation:wm-rise .7s ease .15s backwards}}
+.act{{animation:wm-rise .5s ease backwards}}
 .st-key-lab_mode [data-testid="stPopover"],.st-key-lab_mode button{{position:absolute;inset:0;width:100%;height:100%;min-height:0;
   background:transparent!important;border:0!important;border-radius:20px}}
 .st-key-lab_mode button *{{opacity:0}}
@@ -104,11 +121,13 @@ def render(greeting, activity, analysis):
     """activity is a list of (input_type, name, age) from the real history."""
     name = escape(os.getenv("WINGMAN_NAME", "Aasveer"))
     live = _text(322, 96, 330, 24, 16, f"{greeting}, {name} 👋")
+    live += f'<div class="stage-glow" style="{box(62, 600, 180, 210)}"></div>'
+    live += f'<div class="stage-glow" style="{box(890, -55, 220, 150)}animation-delay:-1.8s;"></div>'
     live += '<h1 class="sr-only">The Conversation Lab</h1>'
 
     if activity:
         for index, (kind, label, age) in enumerate(activity[:3]):
-            live += (f'<div class="act" style="{box(1284, 379 + index * 50, 290, 38)}">'
+            live += (f'<div class="act" style="{box(1284, 379 + index * 50, 290, 38)}animation-delay:{.25 + index * .12:.2f}s;">'
                      f'<i>{ICONS.get(kind, "✨")}</i><span>{label}</span><small>{age}</small></div>')
             if index:
                 live += (f'<div class="act-rule" style="{box(1340, 374 + index * 50, 230, 1)}"></div>')
