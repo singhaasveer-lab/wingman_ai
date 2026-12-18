@@ -8,9 +8,10 @@ from streamlit.testing.v1 import AppTest
 
 import api
 import core.db
-from core.coach import analyze
+from core.coach import INTENTS, analyze, compose
 from core.date_engine import SEASONAL_LIBRARY, build_plan, starting_price
 from core.ocr import extract_text
+from core.rag import browse
 from core.safety import has_refusal
 
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
@@ -126,3 +127,29 @@ def test_card_buttons_show_something(page, label):
     assert not at.exception
     key = "date_plan" if page == "date_ideas" else "explore_list"
     assert key in at.session_state
+
+
+def test_blank_text_is_rejected_by_the_api():
+    response = TestClient(api.app).post("/analyze", json={"conversation": "   \n "})
+    assert response.status_code == 422
+
+
+def test_after_the_date_shows_its_own_advice():
+    assert browse("After the date")[0]["category"] == "After the date"
+
+
+@pytest.mark.parametrize("tone", ["Confident", "Flirty", "Funny", "Sweet", "Chill"])
+def test_every_intent_gives_a_different_draft(tone):
+    chat = analyze("Alex: haha that was fun, I love it\nMe: same, what are you up to?")
+    assert len({compose(chat, intent, tone) for intent in INTENTS}) == len(INTENTS)
+
+
+def test_intent_never_overrides_a_clear_no():
+    chat = analyze("Them: please stop texting me")
+    assert compose(chat, "Ask them out", "Flirty", 10) == chat["replies"]["flirty"]
+
+
+def test_cautious_chat_is_not_pushed_to_a_date():
+    chat = analyze("Them: busy\nThem: whatever, later")
+    assert chat["vibe_type"] == "caution"
+    assert compose(chat, "Ask them out", "Confident", 10) == chat["replies"]["confident"]

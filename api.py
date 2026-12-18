@@ -1,9 +1,10 @@
 from fastapi import FastAPI,File,HTTPException,UploadFile
-from pydantic import BaseModel,Field
+from typing import Annotated
+from pydantic import BaseModel,StringConstraints
 from core.coach import analyze
 from core.ocr import extract_text
 app=FastAPI(title='Wingman AI API',version='3.0.0',description='Conversation intelligence, screenshot OCR and reply generation.')
-class AnalyzeRequest(BaseModel):conversation:str=Field(min_length=1,max_length=15000)
+class AnalyzeRequest(BaseModel):conversation:Annotated[str,StringConstraints(strip_whitespace=True,min_length=1,max_length=15000)]
 @app.get('/')
 def root():return {'name':'Wingman AI','status':'online','version':'3.0.0'}
 @app.get('/health')

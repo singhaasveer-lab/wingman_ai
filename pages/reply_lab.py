@@ -2,7 +2,7 @@ import streamlit as st
 
 from core import chrome
 from core.assets import data_uri
-from core.coach import analyze
+from core.coach import INTENTS, analyze, compose
 from core.db import save_history, save_item
 from core.ui import inject_css
 
@@ -86,17 +86,7 @@ a, b = st.columns(2)
 
 with a:
 
-    intent = st.selectbox(
-        "Intent",
-        [
-            "Keep the conversation going",
-            "Flirt without overdoing it",
-            "Ask them out",
-            "Recover from an awkward moment",
-            "Be confident without chasing",
-            "End the conversation gracefully",
-        ],
-    )
+    intent = st.selectbox("Intent", INTENTS)
 
 with b:
 
@@ -142,48 +132,7 @@ if st.button(
     type="primary",
 ):
 
-    reply = analysis["replies"][
-        tone.lower()
-    ]
-
-    if analysis.get("boundary"):
-
-        pass
-
-    elif tone == "Flirty" and boldness >= 8:
-
-        reply = (
-            reply.rstrip(".")
-            + " I think you know exactly what you're doing 😏"
-        )
-
-    elif tone == "Confident" and boldness >= 8:
-
-        reply = (
-            reply.rstrip(".")
-            + " So when are we fixing that?"
-        )
-
-    elif tone == "Funny" and boldness >= 8:
-
-        reply = (
-            reply.rstrip(".")
-            + " I'm starting to think this was your plan all along 😂"
-        )
-
-    elif tone == "Sweet" and boldness <= 3:
-
-        reply = (
-            "No pressure 😊 "
-            + reply
-        )
-
-    if length == "Short" and not analysis.get("boundary"):
-
-        reply = (
-            reply.split(".")[0]
-            .strip()
-        )
+    reply = compose(analysis, intent, tone, boldness, length)
 
     st.session_state.reply_lab_result = {
         "reply": reply,
@@ -196,6 +145,9 @@ if st.button(
 response = st.session_state.get("reply_lab_result")
 
 if response:
+
+    if analysis.get("vibe_type") == "caution" and response["intent"] in ("Flirt without overdoing it", "Ask them out"):
+        st.info("This chat reads cautious, so the draft holds back instead of escalating.")
 
     st.markdown('<div class="section-head">Draft</div>', unsafe_allow_html=True)
 

@@ -2,7 +2,7 @@ import streamlit as st
 
 from core import chrome
 from core.explore import EXPLORE, GIFTS, STARTERS
-from core.rag import retrieve_context
+from core.rag import browse, retrieve_context
 from core.ui import inject_css
 
 inject_css()
@@ -72,7 +72,7 @@ selected = st.selectbox(
     ["First date", "Texting", "Flirting", "Conversation", "Confidence", "After the date", "Common mistakes"],
 )
 
-for item in retrieve_context(selected, top_k=5):
+for item in browse(selected):
     st.markdown(
         f'<div class="article-card"><div class="article-category">{item["category"].upper()}</div>'
         f'<div class="article-title">{item["title"]}</div>'
