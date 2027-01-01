@@ -1,6 +1,9 @@
 import io
 import os
+import re
 from pathlib import Path
+
+import numpy as np
 
 from PIL import Image
 import pytesseract
@@ -35,6 +38,49 @@ def _configure_tesseract() -> None:
 _configure_tesseract()
 
 
+def _chat_pane(image):
+    """Desktop chat apps (WhatsApp, Telegram...) show a chat list beside the
+    open chat. If a clear vertical divider sits in the left part of a wide
+    screenshot, keep only what is right of it, and drop the window bar and
+    taskbar. Other screenshots are returned unchanged."""
+    width, height = image.size
+    if width < 1100 or width / height < 1.4:
+        return image
+    gray = np.asarray(image.convert("L")).astype(int)
+    x0, x1 = int(width * 0.18), int(width * 0.50)
+    band = gray[int(height * 0.08):int(height * 0.92), x0:x1]
+    edge = (np.abs(np.diff(band, axis=1)) > 6).mean(axis=0)
+    best = int(edge.argmax())
+    if edge[best] < 0.97:
+        return image
+    left = x0 + best + 3
+    return image.crop((left, int(height * 0.05), width, int(height * 0.93)))
+
+
+_UI_NOISE = re.compile(
+    r"^(type a message|search|today|yesterday|unread|favourites|favorites|all|you|"
+    r"partly sunny|eng|in|chats|online|typing\.*)$",
+    re.I,
+)
+_TIME_TAIL = re.compile(r"\s*\d{1,2}\s*[:.\-]\s*\d{2}\s*(am|pm)?\b.*$", re.I)
+
+
+def clean_chat_text(text):
+    """Remove clock times, app labels and OCR garbage so the analysis reads
+    only what people actually said."""
+    kept = []
+    for raw in str(text).splitlines():
+        line = _TIME_TAIL.sub("", raw).strip(" \t|_~-\u2014\u00a9\u00ae*+=<>")
+        letters = sum(ch.isalpha() for ch in line)
+        if letters < 3 or letters / max(len(line), 1) < 0.6 or _UI_NOISE.match(line):
+            continue
+        if "type a message" in line.lower() or not re.search(r"[A-Za-z]{3,}", line):
+            continue
+        line = re.sub(r"(\s+[^\w\s]+\w?)+$", "", line)
+        kept.append(line)
+    return "\n".join(kept)
+
+
 def extract_text(image_source):
     """
     Extract text from an image.
@@ -66,7 +112,11 @@ def extract_text(image_source):
 
         image = image.convert("RGB")
 
-        text = pytesseract.image_to_string(image).strip()
+        image = _chat_pane(image)
+        if image.width < 1800:
+            image = image.resize((image.width * 2, image.height * 2), Image.LANCZOS)
+
+        text = clean_chat_text(pytesseract.image_to_string(image)).strip()
 
         if not text:
             return "", "OCR completed, but no readable text was detected."
@@ -81,4 +131,4 @@ def extract_text(image_source):
         )
 
     except Exception as exc:
-        return "", f"OCR processing failed: {exc}"
+        return "", f"OCR processing failed: {exc}"

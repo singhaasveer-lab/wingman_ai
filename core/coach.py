@@ -25,17 +25,44 @@ FLIRTY_WORDS = {
     "😉", "😏", "😘", "❤️"
 }
 
+# Warm words people really use, including the short forms and pet names.
+AFFECTION_WORDS = {
+    "love", "luv", "loved", "loving", "adore", "baby", "babe", "babu", "bae",
+    "cutie", "cutiee", "darling", "sweetheart", "jaan", "miss", "missing",
+    "hug", "hugs", "kiss", "kisses", "handsome", "gorgeous", "mine",
+}
+AFFECTION_PHRASES = ("love you", "love u", "miss you", "miss u", "love ya")
+
 QUESTION_WORDS = {
     "who", "what", "when", "where",
     "why", "how", "which"
 }
 
 
+def _canon(word):
+    """People stretch words when they feel something: looove, youuu, babbyyy.
+    Map them back to the plain word so they are not missed."""
+    if word in POSITIVE_WORDS or word in AFFECTION_WORDS or word in NEGATIVE_WORDS:
+        return word
+    for pattern in (r"(.)\1{2,}", r"(.)\1+"):
+        short = re.sub(pattern, r"\1", word)
+        if short in POSITIVE_WORDS or short in AFFECTION_WORDS or short in NEGATIVE_WORDS:
+            return short
+    return re.sub(r"(.)\1{2,}", r"\1", word)
+
+
 def _words(text):
-    return re.findall(
+    tokens = re.findall(
         r"[A-Za-z']+|[😂🤣😊😍😘😏😉❤️🔥]",
         str(text).lower(),
     )
+    out = []
+    for token in tokens:
+        # a stretched "nooo" next to laughing or crying emoji is play, not refusal
+        if re.fullmatch(r"no{3,}", token):
+            continue
+        out.append(_canon(token))
+    return out
 
 
 def _lines(text):
@@ -84,15 +111,26 @@ def _question_score(text):
     )
 
 
+def _affection_score(text):
+    tokens = _words(text)
+    hits = sum(token in AFFECTION_WORDS for token in tokens)
+    flat = re.sub(r"(.)\1{2,}", r"\1", str(text).lower())
+    hits += 2 * sum(flat.count(phrase) for phrase in AFFECTION_PHRASES)
+    return min(hits / 4, 1.0)
+
+
 def _flirt_score(text):
     tokens = _words(text)
 
-    return min(
-        sum(
-            token in FLIRTY_WORDS
-            for token in tokens
-        ) / 3,
-        1.0,
+    return max(
+        min(
+            sum(
+                token in FLIRTY_WORDS
+                for token in tokens
+            ) / 3,
+            1.0,
+        ),
+        _affection_score(text) * 0.8,
     )
 
 
@@ -113,7 +151,7 @@ def _reciprocity_score(text):
             sender_counts[sender] += 1
 
     if len(sender_counts) < 2:
-        return 0.45
+        return 0.5
 
     values = sorted(
         sender_counts.values(),
@@ -150,7 +188,15 @@ def _classify(
     reciprocity,
     flirt,
     questions,
+    affection=0.0,
 ):
+
+    # open affection with nothing negative beside it is positive on its own
+    if affection >= 0.5 and sentiment >= 0:
+        return (
+            "🟢 Positive momentum",
+            "positive",
+        )
 
     score = (
         sentiment * 0.35
@@ -283,6 +329,15 @@ def _build_next_move(
             "interaction room and look for voluntary re-engagement."
         ),
     )
+
+
+_WARM_REPLIES = {
+    "confident": "I love you too. Properly. Let’s plan something just for us this week.",
+    "flirty": "Come here, you. I’ve been thinking about you all day 😘",
+    "funny": "You love me? Good, because you’re stuck with me now 😂❤️",
+    "sweet": "I love you too, so much. You make my day better every time.",
+    "chill": "Love you too 🥰 Talk properly tonight?",
+}
 
 
 def _build_replies(vibe_type):
@@ -482,11 +537,14 @@ def analyze(text):
 
     message_lines = _lines(text)
 
+    affection = _affection_score(text)
+
     vibe, vibe_type = _classify(
         sentiment,
         reciprocity,
         flirt,
         questions,
+        affection,
     )
 
     confidence = _confidence(
@@ -507,6 +565,15 @@ def analyze(text):
         reciprocity,
         questions,
     )
+
+    warm = vibe_type == "positive" and affection >= 0.5
+
+    if warm:
+        next_move = "Meet the warmth with warmth."
+        reasoning = (
+            "Affection is going both ways here. Answer it with something "
+            "just as real, then make time together a plan, not only messages."
+        )
 
     signals = [
 
@@ -554,7 +621,13 @@ def analyze(text):
 
     ]
 
-    if vibe_type == "positive":
+    if warm:
+
+        archetype = (
+            "Openly affectionate + comfortable + close"
+        )
+
+    elif vibe_type == "positive":
 
         archetype = (
             "Playful + reciprocal + ready for direction"
@@ -572,7 +645,13 @@ def analyze(text):
             "Low momentum + caution required"
         )
 
-    if vibe_type == "positive":
+    if warm:
+
+        decision = (
+            "MATCH THE WARMTH"
+        )
+
+    elif vibe_type == "positive":
 
         decision = (
             "MOVE FORWARD"
@@ -608,10 +687,17 @@ def analyze(text):
             decision,
 
         "summary":
-            _build_summary(
-                vibe_type,
-                reciprocity,
-                questions,
+            (
+                "This chat is openly affectionate. Warm words like love "
+                "and pet names are being said freely, and nothing in it "
+                "points to distance. This is a comfortable, close "
+                "conversation, not a tentative one."
+                if warm
+                else _build_summary(
+                    vibe_type,
+                    reciprocity,
+                    questions,
+                )
             ),
 
         "signals":
@@ -624,8 +710,12 @@ def analyze(text):
             reasoning,
 
         "replies":
-            _build_replies(
-                vibe_type,
+            (
+                _WARM_REPLIES
+                if warm
+                else _build_replies(
+                    vibe_type,
+                )
             ),
 
         "rag_results":
@@ -646,4 +736,4 @@ def analyze(text):
                 "instead of treating one message as proof."
             ),
 
-    }
+    }
