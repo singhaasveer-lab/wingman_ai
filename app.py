@@ -55,12 +55,15 @@ pg = st.navigation(PAGES, position="hidden")
 
 with st.sidebar:
 
-    st.markdown(
-        f'<div class="brand"><img class="brand-logo" alt="Wingman" src="{data_uri("logo.jpg")}">'
-        '<div class="brand-name">Wingman AI</div>'
-        '<div class="brand-sub">Your Dating Intelligence Lab</div></div>',
-        unsafe_allow_html=True,
-    )
+    with st.container(key="brand_link"):
+        st.markdown(
+            f'<div class="brand"><img class="brand-logo" alt="Wingman" src="{data_uri("logo.jpg")}">'
+            '<div class="brand-name">Wingman AI</div>'
+            '<div class="brand-sub">Your Dating Intelligence Lab</div></div>',
+            unsafe_allow_html=True,
+        )
+        # invisible link stretched over the logo + name: click = go Home
+        st.page_link("pages/home.py", label="\u200b")
 
     for item in NAV:
         if item is None:
@@ -74,9 +77,20 @@ with st.sidebar:
             st.page_link(f"pages/{name}.py", label=title, icon=icon)
 
     st.markdown(
-        f'<img class="side-heart" alt="" src="{data_uri("heart.jpg")}">',
+        f'<div class="side-heart-wrap"><img class="side-heart" alt="" src="{data_uri("heart.jpg")}"></div>',
         unsafe_allow_html=True,
     )
+
+_INNER_JS = """<div class="wm-js"></div><script>
+(function(){ if (window.__wmInner) return; window.__wmInner = true;
+  var r = document.documentElement, t = 0;
+  window.addEventListener('mousemove', function(e){ if (t) return;
+    t = requestAnimationFrame(function(){ t = 0;
+      r.style.setProperty('--ix', (e.clientX / window.innerWidth - .5).toFixed(3));
+      r.style.setProperty('--iy', (e.clientY / window.innerHeight - .5).toFixed(3)); }); }, {passive:true});
+})();
+</script>"""
+st.html(_INNER_JS, unsafe_allow_javascript=True)
 
 
 pg.run()

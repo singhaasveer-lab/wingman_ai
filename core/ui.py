@@ -29,7 +29,7 @@ header[data-testid="stHeader"]{background:transparent}
    looks like the home screen instead of zoomed in */
 @media (min-width:1000px){
   html{font-size:clamp(12px,.83vw,16px)}
-  section[data-testid="stSidebar"]{width:17rem!important;min-width:17rem!important}
+  section[data-testid="stSidebar"]{width:18.5rem!important;min-width:18.5rem!important}
   [data-testid="stMainBlockContainer"]{max-width:100rem;padding:2rem 2.2rem 4rem}
 }
 
@@ -47,6 +47,13 @@ section[data-testid="stSidebar"] .st-key-nav_active a *{color:var(--ink)!importa
 .brand-name{font:700 1.35rem var(--serif);color:var(--cream)}
 .brand-sub{font-size:.75rem;color:var(--muted)}
 .brand-logo{width:62px;border-radius:8px}
+.st-key-brand_link{position:relative;cursor:pointer;transition:transform .2s ease,filter .2s ease}
+.st-key-brand_link>div:last-child{position:absolute!important;inset:0;margin:0;z-index:5}
+.st-key-brand_link [data-testid="stPageLink"],.st-key-brand_link [data-testid="stPageLink"]>div{height:100%;width:100%}
+.st-key-brand_link [data-testid="stPageLink"] a{display:block;width:100%;height:100%;font-size:0;color:transparent;background:transparent;padding:0;border-radius:10px}
+.st-key-brand_link [data-testid="stPageLink"] a *{font-size:0;color:transparent}
+.st-key-brand_link:hover{transform:translateY(-1px);filter:drop-shadow(0 0 14px rgba(255,107,107,.35))}
+.st-key-brand_link:hover .brand-name{color:var(--coral)}
 .side-heart{display:block;width:150px;margin:1rem auto 0;border-radius:14px;opacity:.95;
   mask-image:radial-gradient(closest-side,#000 70%,transparent)}
 .side-rule{border-top:1px solid var(--line);margin:.5rem 0}
@@ -117,6 +124,25 @@ h1,h2,h3{font-family:var(--serif)!important}
 
 @media (max-width:640px){[data-testid="stMainBlockContainer"]{padding:3.2rem 1rem 4rem}}
 @media (max-width:640px){.hero-title{white-space:normal}.hero-art{display:none}}
+/* ---- inner pages: proportions + ambient motion (the home stage has its own) ---- */
+.brand-logo{mix-blend-mode:lighten}
+.hero-art{margin-bottom:2rem;
+  mask-image:linear-gradient(90deg,transparent,#000 8%,#000 94%,transparent),linear-gradient(transparent,#000 10%,#000 78%,transparent)}
+[class*="st-key-card_"]{min-height:200px;padding-bottom:3.4rem}
+[class*="st-key-card_"] :is(button,[data-testid="stPageLink"] a,[data-testid="stFileUploaderDropzone"],[data-baseweb="select"]>div){
+  height:2.3rem;min-height:2.3rem;box-sizing:border-box}
+.side-heart-wrap{position:relative;width:150px;margin:1rem auto 0}
+.side-heart-wrap .side-heart{margin:0;position:relative;z-index:1}
+.side-heart-wrap::before{content:"";position:absolute;inset:14% 12% 8%;border-radius:50%;z-index:0;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,140,90,.55),transparent);mix-blend-mode:screen;animation:wm-glow 1.5s ease-in-out infinite}
+@keyframes wm-heartbeat{0%,70%,100%{scale:1;filter:brightness(.95)}14%{scale:1.07;filter:brightness(1.4)}28%{scale:.99;filter:brightness(1)}42%{scale:1.045;filter:brightness(1.22)}}
+@keyframes wm-glow{0%,100%{opacity:.15;scale:.85}14%{opacity:.95;scale:1.12}28%{opacity:.3;scale:.95}42%{opacity:.8;scale:1.07}70%{opacity:.15;scale:.85}}
+@keyframes wm-float{0%,100%{translate:0 0}50%{translate:0 -6px}}
+.side-heart{animation:wm-heartbeat 1.5s ease-in-out infinite;transform-origin:50% 58%}
+.hero-art{animation:wm-fade .9s ease .1s backwards,wm-float 7s ease-in-out 1s infinite;
+  transform:translate(calc(var(--ix,0)*-9px),calc(var(--iy,0)*-6px));transition:transform .5s ease-out}
+.decor{animation:wm-float 6s ease-in-out infinite;transform:translate(calc(var(--ix,0)*7px),calc(var(--iy,0)*5px));transition:transform .5s ease-out}
+[data-testid="stElementContainer"]:has(.wm-js){position:absolute!important;height:0;width:0;margin:0;overflow:visible}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* type */
@@ -191,7 +217,6 @@ h1,h2,h3{letter-spacing:0}
 .hero-title{animation:wm-rise .7s cubic-bezier(.2,.7,.2,1) backwards}
 .hero-copy{animation:wm-rise .7s cubic-bezier(.2,.7,.2,1) .15s backwards}
 .hero-rule{animation:wm-draw .8s ease .3s backwards}
-.hero-art{animation:wm-fade .9s ease .1s backwards}
 [class*="st-key-card_"],[class*="st-key-tile_"],[class*="st-key-folder_"]{animation:wm-rise .6s cubic-bezier(.2,.7,.2,1) backwards}
 [data-testid="stColumn"]:nth-child(2) :is([class*="st-key-card_"],[class*="st-key-tile_"],[class*="st-key-folder_"]){animation-delay:.09s}
 [data-testid="stColumn"]:nth-child(3) :is([class*="st-key-card_"],[class*="st-key-tile_"],[class*="st-key-folder_"]){animation-delay:.18s}
@@ -201,10 +226,109 @@ h1,h2,h3{letter-spacing:0}
 [class*="st-key-tile_"]:hover .tile-img{scale:1.04;filter:brightness(1.1)}
 .st-key-topbar [data-testid="stPageLink"] a{transition:background .25s,border-color .25s}
 .st-key-topbar [data-testid="stPageLink"] a:hover{background:rgba(255,226,196,.1)}
+/* ================= the lab, on every page =================
+   Same room as the home screen: wall, leather-bound sidebar, folder cards, desk. */
+.stApp{
+  background:
+    radial-gradient(circle at 64% -6%,rgba(255,180,100,.20),transparent 40%),
+    url(__WALL__) center top/cover fixed,#181210;
+}
+section[data-testid="stSidebar"]{
+  background:
+    radial-gradient(ellipse at 25% 0%,rgba(255,205,160,.12),transparent 55%),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.014) 0 2px,transparent 2px 5px),
+    linear-gradient(180deg,#2c1f19,#150e0b);
+  border-right:1px solid rgba(0,0,0,.35);
+  box-shadow:inset -12px 0 20px rgba(0,0,0,.5),8px 0 22px rgba(0,0,0,.55);
+}
+section[data-testid="stSidebar"]>div:first-child{position:relative}
+section[data-testid="stSidebar"]>div:first-child::after{content:"";position:absolute;inset:12px 14px 12px 12px;
+  border:1.5px dashed rgba(232,184,140,.22);border-radius:16px;pointer-events:none}
+section[data-testid="stSidebar"] a{font-size:.95rem;padding:.6rem .7rem}
+section[data-testid="stSidebar"] [data-testid="stPageLink"] p{font-size:.95rem;white-space:nowrap}
+.brand-logo{width:76px}
+.brand-name{font-size:1.6rem;letter-spacing:.01em}
+.brand-sub{font-size:.8rem}
+.side-heart-wrap{width:170px}
+
+/* top bar like home: outlined lab pill, underlined tabs, round bell and avatar */
+.st-key-topbar{gap:.9rem}
+.st-key-topbar [data-testid="stPageLink"] a{border-radius:0;padding:.4rem .5rem;font-size:1.02rem}
+.st-key-tab_on a{background:transparent!important;border:0!important;border-bottom:2px solid #e8a07a!important;
+  box-shadow:none!important;color:#fff!important}
+.st-key-top_lab button{font-size:1.02rem;padding:.45rem 1rem;border-color:rgba(255,220,180,.3)}
+.st-key-top_search_box [data-testid="stTextInputRootElement"]{border:1px solid rgba(255,220,180,.28);background:rgba(20,13,10,.55);
+  backdrop-filter:blur(4px);position:relative}
+.st-key-top_search_box [data-testid="stTextInputRootElement"]::after{content:"Ctrl K";position:absolute;right:.9rem;top:50%;
+  translate:0 -50%;font-size:.78rem;color:var(--muted);letter-spacing:.06em;pointer-events:none}
+.st-key-top_bell a{width:42px;height:42px;justify-content:center;border:1px solid rgba(255,220,180,.3)!important;border-radius:50%!important;
+  background:rgba(20,13,10,.55);padding:0!important}
+
+/* folder cards: cardstock with a tab, a colour per column */
+[class*="st-key-card_"]{--folder:#e7b9b5;
+  background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(0,0,0,.06)),url(__CARD__) center/100% 100%,var(--folder);
+  background-blend-mode:normal,soft-light,normal;border-radius:4px 16px 14px 14px;min-height:190px}
+[data-testid="stColumn"]:nth-child(2) [class*="st-key-card_"]{--folder:#e6d2a9}
+[data-testid="stColumn"]:nth-child(3) [class*="st-key-card_"]{--folder:#b8cdd6}
+[data-testid="stColumn"]:nth-child(4) [class*="st-key-card_"]{--folder:#c6d0a8}
+[class*="st-key-card_"]::before{content:"";position:absolute;left:0;top:-15px;width:44%;height:17px;background:var(--folder);
+  border-radius:12px 14px 0 0;clip-path:polygon(0 100%,0 22%,6% 0,82% 0,94% 100%);filter:brightness(.97)}
+[class*="st-key-card_"] .pc-title{font-size:1.32rem}
+
+/* panels: dark glass pinned to the wall */
+[class*="st-key-panel_"]{background:rgba(26,18,14,.74);border:1px solid rgba(255,220,180,.2);border-radius:18px;
+  backdrop-filter:blur(6px);box-shadow:0 16px 34px rgba(0,0,0,.42)}
+.hero-art{filter:drop-shadow(0 14px 16px rgba(0,0,0,.5))}
+
+/* quieter pages (Saved, History, Settings...) get the same hero voice + a candle on the desk */
+[data-testid="stMainBlockContainer"]{position:relative}
+[data-testid="stMainBlockContainer"]:has(.page-kicker)::before{content:"";position:absolute;top:6.4rem;right:2.4rem;width:210px;height:176px;
+  background:url(__CANDLE__) center/contain no-repeat;mask-image:radial-gradient(closest-side,#000 70%,transparent);opacity:.92;pointer-events:none}
+.page-title{font-family:var(--serif)!important;font-style:italic;font-weight:700;color:#f6ead9}
+.page-title span{color:#e8776b}
+.page-copy{max-width:640px;color:#e4d3c2}
+.page-kicker{letter-spacing:.16em}
+
+/* home: the same pieces as every other page */
+.home-hi{color:#f3e8da;margin-bottom:.4rem;font-size:1.05rem}
+.home-photo{width:100%;border-radius:6px;transform:rotate(3deg);box-shadow:0 14px 26px rgba(0,0,0,.5);
+  animation:wm-float 7s ease-in-out infinite;margin-top:.4rem}
+.hm-cap{color:#cdbfb2;font-size:.85rem;margin:-.2rem 0 .5rem}
+.hm-signals{width:100%;border-radius:10px}
+.hm-map{position:relative;height:150px;overflow:hidden;border-radius:12px}
+.hm-waves{position:absolute;inset:14% 0 0;overflow:hidden}
+.hm-wave{position:absolute;left:0;top:0;width:200%;height:100%;animation:hm-flow 16s linear infinite}
+.hm-wave.w1{animation-duration:22s;animation-direction:reverse}.hm-wave.w2{animation-duration:29s}
+@keyframes hm-flow{to{translate:-50% 0}}
+.hm-pill{position:absolute;font-weight:500;font-size:.8rem;padding:.15rem .7rem;border-radius:999px;color:#f3e8da;
+  background:rgba(30,20,16,.72);border:1px solid rgba(255,220,180,.35);animation:hm-bob 6s ease-in-out infinite;
+  transform:translate(calc((var(--gx,.5) - .5)*var(--d,10)*1px),calc((var(--gy,.5) - .5)*var(--d,10)*1px));transition:transform .35s ease-out}
+@keyframes hm-bob{0%,100%{translate:0 0}50%{translate:0 -5px}}
+.hm-halo{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:#ffb7c5;box-shadow:0 0 14px 4px rgba(255,150,190,.65);
+  animation:hm-pulse 3.2s ease-in-out infinite}
+@keyframes hm-pulse{0%,100%{opacity:.35;scale:.8}50%{opacity:1;scale:1.25}}
+.hm-map.is-on .hm-halo{box-shadow:0 0 20px 7px rgba(255,170,200,.85)}
+.st-key-panel_quick [data-testid="stPageLink"] a{background:rgba(243,232,218,.92);color:#2b1d16;border-radius:22px;padding:.5rem .9rem;margin-bottom:.35rem}
+.st-key-panel_quick [data-testid="stPageLink"] a *{color:#2b1d16!important}
+.act-row{display:flex;gap:.6rem;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.st-key-panel_quick .panel-title{margin-bottom:.7rem}
+.st-key-panel_map,.st-key-panel_quick,.st-key-panel_recent{min-height:230px}
+.hero-copy{margin-bottom:1.3rem}
+.act-row span{flex:1}.act-row small{color:var(--muted)}
+.st-key-panel_recent [data-testid="stPageLink"] a{font-size:.85rem;padding:.3rem 0}
+/* the desk the page sits on */
+[data-testid="stMainBlockContainer"]{display:flex;flex-direction:column;min-height:100vh;padding-bottom:0!important}
+[data-testid="stMainBlockContainer"]>[data-testid="stVerticalBlock"]{flex:1 0 auto}
+[data-testid="stMainBlockContainer"]::after{content:"";flex:none;display:block;height:96px;margin:2.4rem -2.2rem 0;pointer-events:none;
+  background:url(__DESK__) center bottom/auto 100% no-repeat,linear-gradient(180deg,transparent,rgba(86,56,34,.85) 45%,#3a2416);
+  mask-image:linear-gradient(transparent,#000 40%)}
+@media (max-width:999px){[data-testid="stMainBlockContainer"]::after{margin-left:-1rem;margin-right:-1rem}}
+[data-testid="stMainBlockContainer"]:has(.st-key-stage)::after{display:none}
+[data-testid="stMainBlockContainer"]:has(.st-key-stage){min-height:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 """
 
 
 def inject_css():
-    st.markdown(f"<style>{font_faces()}</style>" + _CSS.replace("__PAPER__", data_uri("paper.jpg")).replace("__CARD__", data_uri("card.jpg")), unsafe_allow_html=True)
+    st.markdown(f"<style>{font_faces()}</style>" + _CSS.replace("__PAPER__", data_uri("paper.jpg")).replace("__CARD__", data_uri("card.jpg")).replace("__WALL__", data_uri("wall.jpg")).replace("__DESK__", data_uri("desk.png")).replace("__CANDLE__", data_uri("decor_analyse.jpg")), unsafe_allow_html=True)
