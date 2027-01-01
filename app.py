@@ -4,6 +4,7 @@ from core.assets import data_uri
 
 from core.db import initialize_database
 from core.ui import inject_css
+from core.warm import warm_up
 
 
 # ============================================================
@@ -17,6 +18,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
+warm_up()
 initialize_database()
 inject_css()
 
