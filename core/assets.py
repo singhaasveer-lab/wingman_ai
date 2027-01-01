@@ -8,7 +8,7 @@ ASSETS = Path(__file__).resolve().parent.parent / "assets"
 @lru_cache(maxsize=None)
 def data_uri(name):
     data = base64.b64encode((ASSETS / name).read_bytes()).decode()
-    kind = "font/woff2" if name.endswith(".woff2") else "image/jpeg"
+    kind = "font/woff2" if name.endswith(".woff2") else "image/png" if name.endswith(".png") else "image/jpeg"
     return f"data:{kind};base64,{data}"
 
 

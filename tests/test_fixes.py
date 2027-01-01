@@ -153,3 +153,23 @@ def test_cautious_chat_is_not_pushed_to_a_date():
     chat = analyze("Them: busy\nThem: whatever, later")
     assert chat["vibe_type"] == "caution"
     assert compose(chat, "Ask them out", "Confident", 10) == chat["replies"]["confident"]
+
+
+def test_stretched_affection_is_read_as_warm():
+    from core.coach import analyze
+    a = analyze("I looove youuu so much\nLove youuu babbbbyyyyyyy\nMy cutiee patootice")
+    assert a["vibe_type"] == "positive"
+    assert a["decision"] == "MATCH THE WARMTH"
+    assert a["vibe_type"] != "caution"
+
+
+def test_playful_nooo_is_not_a_refusal():
+    from core.coach import analyze
+    a = analyze("Love youuu babe\nNoooo 😭😭 stop it you\nlove you more")
+    assert a["vibe_type"] == "positive"
+
+
+def test_ocr_cleaner_drops_times_and_app_noise():
+    from core.ocr import clean_chat_text
+    out = clean_chat_text("looove youuu so much 12:28 am\nType a message\n12:29 am\nsee you at 8")
+    assert out.splitlines() == ["looove youuu so much", "see you at 8"]
