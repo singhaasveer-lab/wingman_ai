@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from PIL import Image
+from PIL import Image, ImageOps
 import pytesseract
 
 
@@ -55,6 +55,16 @@ def _chat_pane(image):
         return image
     left = x0 + best + 3
     return image.crop((left, int(height * 0.05), width, int(height * 0.93)))
+
+
+def _for_ocr(image):
+    """Tesseract reads dark text on a light background best. Dark-theme chats
+    (light text on dark or green bubbles) lose whole messages otherwise, so
+    dark screenshots are inverted and contrast-stretched first."""
+    gray = image.convert("L")
+    if float(np.asarray(gray).mean()) < 110:
+        return ImageOps.autocontrast(ImageOps.invert(gray))
+    return image
 
 
 _UI_NOISE = re.compile(
@@ -116,6 +126,7 @@ def extract_text(image_source):
         if image.width < 1800:
             image = image.resize((image.width * 2, image.height * 2), Image.LANCZOS)
 
+        image = _for_ocr(image)
         text = clean_chat_text(pytesseract.image_to_string(image)).strip()
 
         if not text:

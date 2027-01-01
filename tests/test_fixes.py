@@ -173,3 +173,30 @@ def test_ocr_cleaner_drops_times_and_app_noise():
     from core.ocr import clean_chat_text
     out = clean_chat_text("looove youuu so much 12:28 am\nType a message\n12:29 am\nsee you at 8")
     assert out.splitlines() == ["looove youuu so much", "see you at 8"]
+
+
+def test_dark_theme_green_bubbles_are_read():
+    """Dark chat themes (light text on dark/green bubbles) must not lose messages."""
+    from PIL import Image, ImageDraw, ImageFont
+    from core.ocr import extract_text
+    img = Image.new("RGB", (1000, 360), (11, 20, 26))
+    d = ImageDraw.Draw(img)
+    try:
+        font = ImageFont.truetype("DejaVuSans.ttf", 34)
+    except OSError:
+        font = ImageFont.load_default()
+    d.rounded_rectangle((30, 20, 560, 90), 14, fill=(32, 44, 51))
+    d.text((50, 38), "that was so fun last night", fill=(233, 237, 239), font=font)
+    d.rounded_rectangle((420, 130, 970, 200), 14, fill=(0, 92, 75))
+    d.text((440, 148), "You were unreal tonight", fill=(233, 237, 239), font=font)
+    d.rounded_rectangle((30, 240, 600, 310), 14, fill=(32, 44, 51))
+    d.text((50, 258), "Definitely, see you Saturday", fill=(233, 237, 239), font=font)
+    text, _ = extract_text(img)
+    assert "unreal" in text.lower() and "saturday" in text.lower()
+
+
+def test_cant_wait_is_excitement_and_okay_is_not_negative():
+    from core import coach
+    assert coach.analyze("Okay. I can't wait to see you!")["vibe_type"] == "positive"
+    assert coach.analyze("Okay sure, sounds good")["vibe_type"] == "positive"
+    assert coach.analyze("no i cant make it, busy, leave me alone")["vibe_type"] != "positive"

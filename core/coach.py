@@ -10,12 +10,14 @@ POSITIVE_WORDS = {
     "sweet", "haha", "lol", "great", "amazing", "perfect",
     "nice", "yes", "sure", "definitely", "excited",
     "miss", "missed", "good", "glad",
+    "best", "thanks", "thank", "thx", "laughing", "laugh", "rematch",
+    "happy", "enjoyed", "awesome", "wonderful", "curious", "works",
     "😊", "😍", "😘", "😂", "❤️", "😉", "😏", "🔥"
 }
 
 NEGATIVE_WORDS = {
     "no", "nah", "nope", "busy", "stop", "leave",
-    "whatever", "fine", "okay", "annoyed", "tired",
+    "whatever", "fine", "annoyed", "tired",
     "sorry", "don't", "dont", "can't", "cant", "later"
 }
 
@@ -51,10 +53,14 @@ def _canon(word):
     return re.sub(r"(.)\1{2,}", r"\1", word)
 
 
+# "can't wait" is excitement, even though "can't" alone is a refusal word
+_EXCITED = re.compile(r"\b(?:can\s?not|can'?t|cant)\s+wait\b")
+
+
 def _words(text):
     tokens = re.findall(
         r"[A-Za-z']+|[😂🤣😊😍😘😏😉❤️🔥]",
-        str(text).lower(),
+        _EXCITED.sub(" excited ", str(text).lower()),
     )
     out = []
     for token in tokens:
