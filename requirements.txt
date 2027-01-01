@@ -1,9 +1,9 @@
-streamlit>=1.50
-scikit-learn>=1.9.0
-pandas>=2.2,<3
+streamlit>=1.64.0
+scikit-learn>=1.9.1
+pandas>=3.0.6,<4
 fastapi>=0.141.1
-uvicorn>=0.30
+uvicorn>=0.54.0
 pydantic>=2.13.5
 pillow>=12.3.0
 pytesseract>=0.3.13
-python-multipart>=0.0.12
+python-multipart>=0.0.32
