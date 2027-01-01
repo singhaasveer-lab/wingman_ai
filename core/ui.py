@@ -25,6 +25,13 @@ _CSS = """
 }
 header[data-testid="stHeader"]{background:transparent}
 [data-testid="stMainBlockContainer"]{max-width:1240px;padding:2.6rem 2rem 5rem}
+/* fit the window: scale the whole page with its width, so a 125% Windows display
+   looks like the home screen instead of zoomed in */
+@media (min-width:1000px){
+  html{font-size:clamp(12px,.83vw,16px)}
+  section[data-testid="stSidebar"]{width:17rem!important;min-width:17rem!important}
+  [data-testid="stMainBlockContainer"]{max-width:100rem;padding:2rem 2.2rem 4rem}
+}
 
 /* sidebar */
 section[data-testid="stSidebar"]{
